@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Absensi Ekskul</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen p-4">
+
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg p-8 transform transition-all duration-300 scale-100">
+        <h1 class="text-3xl font-bold text-gray-800 mb-6 text-center">Absensi Kegiatan Ekskul</h1>
+
+        <!-- Loading spinner -->
+        <div id="loading" class="flex flex-col items-center justify-center text-center text-gray-500 hidden">
+            <svg class="animate-spin h-8 w-8 text-indigo-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <p class="mt-2 text-sm">Memuat...</p>
+        </div>
+
+        <!-- Form Absensi -->
+        <form id="absensiForm" class="space-y-6">
+            <div>
+                <label for="nama" class="block text-sm font-medium text-gray-700">Nama Lengkap</label>
+                <input type="text" id="nama" name="nama" required class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500">
+            </div>
+
+            <div>
+                <label for="nisn" class="block text-sm font-medium text-gray-700">NISN (Nomor Induk Siswa Nasional)</label>
+                <select id="nisn" name="nisn" class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500">
+                    <option value="">Pilih NISN (Opsional)</option>
+                    <option value="1234567890">1234567890</option>
+                    <option value="0987654321">0987654321</option>
+                    <option value="1122334455">1122334455</option>
+                </select>
+            </div>
+
+            <div>
+                <label for="kelas" class="block text-sm font-medium text-gray-700">Kelas</label>
+                <input type="text" id="kelas" name="kelas" required class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500">
+            </div>
+
+            <div>
+                <label for="ekskul" class="block text-sm font-medium text-gray-700">Nama Ekskul</label>
+                <select id="ekskul" name="ekskul" required class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500">
+                    <option value="">Pilih Ekskul...</option>
+                    <option value="Basket">Basket</option>
+                    <option value="Futsal">Futsal</option>
+                </select>
+            </div>
+
+            <div>
+                <label for="keterangan" class="block text-sm font-medium text-gray-700">Keterangan</label>
+                <select id="keterangan" name="keterangan" required class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500">
+                    <option value="Hadir">Hadir</option>
+                    <option value="Sakit">Sakit</option>
+                    <option value="Izin">Izin</option>
+                </select>
+            </div>
+
+            <button type="submit" id="submitButton" class="w-full py-3 px-6 bg-indigo-600 text-white font-semibold rounded-lg shadow-md hover:bg-indigo-700 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
+                Kirim Absensi
+            </button>
+        </form>
+
+        <!-- Message Box for Success/Error -->
+        <div id="messageBox" class="mt-6 p-4 rounded-lg text-center hidden"></div>
+
+        <!-- Tombol untuk membagikan dan mengunduh data -->
+        <div class="mt-8 flex flex-col sm:flex-row space-y-4 sm:space-y-0 sm:space-x-4">
+            <button id="copyLinkButton" class="w-full py-3 px-6 bg-gray-200 text-gray-800 font-semibold rounded-lg shadow-md hover:bg-gray-300 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-gray-400 focus:ring-offset-2">
+                Salin Tautan
+            </button>
+            <button id="exportCsvButton" class="w-full py-3 px-6 bg-green-600 text-white font-semibold rounded-lg shadow-md hover:bg-green-700 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2">
+                Unduh Data (CSV)
+            </button>
+        </div>
+
+        <!-- Tabel Absensi -->
+        <div id="absensiTableContainer" class="mt-8 overflow-x-auto hidden">
+            <h2 class="text-xl font-semibold text-gray-800 mb-4">Daftar Absensi</h2>
+            <div id="noDataMessage" class="text-center text-gray-500 p-4 border rounded-lg hidden">Belum ada absensi yang masuk.</div>
+            <table class="min-w-full divide-y divide-gray-200 rounded-lg overflow-hidden shadow-sm">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Nama
+                        </th>
+                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            NISN
+                        </th>
+                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Kelas
+                        </th>
+                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Ekskul
+                        </th>
+                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Keterangan
+                        </th>
+                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Waktu
+                        </th>
+                    </tr>
+                </thead>
+                <tbody id="absensiTableBody" class="bg-white divide-y divide-gray-200">
+                    <!-- Data absensi akan diisi di sini oleh JavaScript -->
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+
+    <!-- Firebase SDKs -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getFirestore, collection, addDoc, serverTimestamp, query, orderBy, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getAuth, signInWithCustomToken, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Global variables provided by the Canvas environment
+        const appId = typeof __app_id !== 'undefined' ? __app_id : null;
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        // Initialize Firebase
+        let app, db, auth;
+        let isAuthReady = false;
+
+        // Function to show a message in the message box
+        function showMessage(message, type = 'success') {
+            const messageBox = document.getElementById('messageBox');
+            messageBox.textContent = message;
+            if (type === 'success') {
+                messageBox.className = 'mt-6 p-4 rounded-lg text-center bg-green-100 text-green-800';
+            } else {
+                messageBox.className = 'mt-6 p-4 rounded-lg text-center bg-red-100 text-red-800';
+            }
+            messageBox.classList.remove('hidden');
+        }
+        
+        // Disable form and buttons when app is not ready
+        function disableApp() {
+            const submitButton = document.getElementById('submitButton');
+            const copyLinkButton = document.getElementById('copyLinkButton');
+            const exportCsvButton = document.getElementById('exportCsvButton');
+            submitButton.disabled = true;
+            submitButton.textContent = 'Aplikasi Tidak Tersedia';
+            copyLinkButton.disabled = true;
+            exportCsvButton.disabled = true;
+        }
+
+        // Authentication and Firestore setup
+        async function setupApp() {
+            const loading = document.getElementById('loading');
+            loading.classList.remove('hidden');
+
+            // Check if Firebase configuration is available
+            if (!firebaseConfig || !appId) {
+                showMessage("Aplikasi tidak dapat terhubung ke database. Harap gunakan aplikasi ini dari lingkungan yang benar (seperti tab ini).", 'error');
+                console.error("Firebase configuration not found. The application cannot connect to the database.");
+                disableApp();
+                loading.classList.add('hidden');
+                return;
+            }
+
+            try {
+                app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+
+                if (initialAuthToken) {
+                    await signInWithCustomToken(auth, initialAuthToken);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                isAuthReady = true;
+
+                // Get DOM elements after auth is ready
+                const form = document.getElementById('absensiForm');
+                const submitButton = document.getElementById('submitButton');
+                const absensiTableBody = document.getElementById('absensiTableBody');
+                const absensiTableContainer = document.getElementById('absensiTableContainer');
+                const noDataMessage = document.getElementById('noDataMessage');
+                const copyLinkButton = document.getElementById('copyLinkButton');
+                const exportCsvButton = document.getElementById('exportCsvButton');
+
+
+                // Listen for real-time updates from Firestore
+                const absensiCollection = collection(db, `artifacts/${appId}/public/data/absensi`);
+                const q = query(absensiCollection, orderBy('timestamp', 'desc'));
+
+                onSnapshot(q, (snapshot) => {
+                    const absensiData = [];
+                    snapshot.forEach((doc) => {
+                        absensiData.push({ id: doc.id, ...doc.data() });
+                    });
+
+                    if (absensiData.length > 0) {
+                        renderAbsensiTable(absensiData);
+                        noDataMessage.classList.add('hidden');
+                        absensiTableContainer.classList.remove('hidden');
+                    } else {
+                        noDataMessage.classList.remove('hidden');
+                        absensiTableContainer.classList.remove('hidden');
+                        absensiTableBody.innerHTML = ''; // Clear table body
+                    }
+                    loading.classList.add('hidden');
+                }, (error) => {
+                    console.error("Error fetching data:", error);
+                    showMessage("Gagal memuat data absensi. Silakan coba lagi.", 'error');
+                    loading.classList.add('hidden');
+                });
+
+                // Form submission handler
+                form.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    if (!isAuthReady) {
+                        showMessage("Aplikasi sedang disiapkan. Mohon tunggu sebentar.", 'error');
+                        return;
+                    }
+
+                    const formData = new FormData(form);
+                    const data = {
+                        nama: formData.get('nama'),
+                        nisn: formData.get('nisn') || '', // Ensure NISN is saved even if not selected
+                        kelas: formData.get('kelas'),
+                        ekskul: formData.get('ekskul'),
+                        keterangan: formData.get('keterangan'),
+                        timestamp: serverTimestamp()
+                    };
+
+                    submitButton.disabled = true;
+                    submitButton.textContent = 'Mengirim...';
+
+                    try {
+                        // Add a new document to the 'absensi' collection
+                        const absensiCollection = collection(db, `artifacts/${appId}/public/data/absensi`);
+                        await addDoc(absensiCollection, data);
+
+                        showMessage("Absensi berhasil dikirim!");
+                        form.reset();
+                    } catch (error) {
+                        console.error("Error submitting attendance:", error);
+                        showMessage("Gagal mengirim absensi. Silakan coba lagi.", 'error');
+                    } finally {
+                        submitButton.disabled = false;
+                        submitButton.textContent = 'Kirim Absensi';
+                    }
+                });
+
+                // Copy link functionality
+                copyLinkButton.addEventListener('click', () => {
+                    try {
+                        const url = window.location.href;
+                        const textarea = document.createElement('textarea');
+                        textarea.value = url;
+                        document.body.appendChild(textarea);
+                        textarea.select();
+                        document.execCommand('copy');
+                        document.body.removeChild(textarea);
+                        showMessage('Tautan absensi berhasil disalin!');
+                    } catch (err) {
+                        console.error('Failed to copy text: ', err);
+                        showMessage('Gagal menyalin tautan. Silakan salin URL secara manual dari browser.', 'error');
+                    }
+                });
+
+                // Export data to CSV functionality
+                exportCsvButton.addEventListener('click', async () => {
+                    if (!isAuthReady) {
+                        showMessage("Aplikasi sedang disiapkan. Mohon tunggu sebentar.", 'error');
+                        return;
+                    }
+
+                    exportCsvButton.disabled = true;
+                    exportCsvButton.textContent = 'Mengunduh...';
+
+                    try {
+                        const absensiCollection = collection(db, `artifacts/${appId}/public/data/absensi`);
+                        const querySnapshot = await getDocs(absensiCollection);
+
+                        if (querySnapshot.empty) {
+                            showMessage("Tidak ada data absensi untuk diunduh.", 'error');
+                            return;
+                        }
+
+                        let csvContent = "Nama,NISN,Kelas,Ekskul,Keterangan,Waktu\n";
+                        querySnapshot.forEach(doc => {
+                            const data = doc.data();
+                            const nama = `"${data.nama}"`; // Enclose in quotes to handle commas
+                            const nisn = `"${data.nisn || ''}"`;
+                            const kelas = `"${data.kelas || ''}"`;
+                            const ekskul = `"${data.ekskul}"`;
+                            const keterangan = `"${data.keterangan}"`;
+                            const timestamp = data.timestamp ? new Date(data.timestamp.seconds * 1000).toLocaleString('id-ID') : new Date().toLocaleString('id-ID');
+                            csvContent += `${nama},${nisn},${kelas},${ekskul},${keterangan},${timestamp}\n`;
+                        });
+
+                        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                        const url = URL.createObjectURL(blob);
+                        const link = document.createElement('a');
+                        link.setAttribute('href', url);
+                        link.setAttribute('download', 'absensi-ekskul.csv');
+                        link.style.visibility = 'hidden';
+                        document.body.appendChild(link);
+                        link.click();
+                        document.body.removeChild(link);
+
+                        showMessage("Data absensi berhasil diunduh!");
+                    } catch (error) {
+                        console.error("Error exporting CSV:", error);
+                        showMessage("Gagal mengunduh data. Silakan coba lagi.", 'error');
+                    } finally {
+                        exportCsvButton.disabled = false;
+                        exportCsvButton.textContent = 'Unduh Data (CSV)';
+                    }
+                });
+            } catch (error) {
+                console.error("Authentication or Firestore setup failed:", error);
+                showMessage("Aplikasi gagal terhubung. Silakan coba lagi.", 'error');
+                loading.classList.add('hidden');
+            }
+        }
+
+        // Render the attendance table
+        function renderAbsensiTable(data) {
+            const absensiTableBody = document.getElementById('absensiTableBody');
+            absensiTableBody.innerHTML = '';
+            data.forEach((entry) => {
+                const row = document.createElement('tr');
+                row.className = 'hover:bg-gray-50';
+
+                const date = entry.timestamp ? new Date(entry.timestamp.seconds * 1000) : new Date();
+                const formattedTime = date.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+
+                row.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${entry.nama}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${entry.nisn || '-'}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${entry.kelas || '-'}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${entry.ekskul}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${entry.keterangan}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${formattedTime}</td>
+                `;
+                absensiTableBody.appendChild(row);
+            });
+        }
+
+        // Start the application setup
+        window.onload = setupApp;
+    </script>
+
+</body>
+</html>
